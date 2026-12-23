@@ -17,7 +17,6 @@
   --c-weights:#2f6f5e; --c-running:#2f6fb3; --c-sc:#c27a1a;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
-  padding-bottom:env(safe-area-inset-bottom,0px);
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
@@ -37,13 +36,14 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 Arial,Helvetica,sans-serif;display:flex;flex-direction:column;overflow:hidden}
-.top{width:100%;max-width:520px;margin:0 auto;padding:10px 16px 0}
+.top{width:100%;max-width:520px;margin:0 auto;padding:10px 16px 4px}
 h1{font-size:22px;line-height:1.25;margin:4px 0 4px}
 .by{font-size:12px;color:var(--muted);margin:0 0 10px}
 h2{font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 10px}
-.tabs{display:flex;border-bottom:1px solid var(--line)}
-.tabs button{flex:1;padding:10px 4px;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);font:inherit;font-size:14px;cursor:pointer}
-.tabs button.on{color:var(--text);border-bottom-color:var(--accent);font-weight:bold}
+.tabs{flex-shrink:0;display:flex;gap:6px;background:var(--card);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px))}
+.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 6px;background:none;border:0;border-radius:14px;color:var(--muted);font:inherit;font-size:11px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+.tabs button svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs button.on{color:var(--accent);background:var(--chip)}
 .pager{display:flex;flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .pager::-webkit-scrollbar{display:none}
 .panel{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto}
@@ -52,6 +52,7 @@ h2{font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute
 label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 input,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit}
 .sets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.sets input{padding:10px 4px;text-align:center}
 .save{width:100%;margin-top:14px;padding:12px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-text);font:inherit;font-weight:bold;cursor:pointer}
 .discard{width:100%;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--muted);font:inherit;cursor:pointer}
 .discard.sure{color:var(--danger);border-color:var(--danger);font-weight:bold}
@@ -99,12 +100,6 @@ select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;b
 <header class="top">
   <h1 id="quote">Don’t count the days, make the days count.</h1>
   <div class="by" id="by">Muhammad Ali</div>
-  <nav class="tabs" id="tabs">
-    <button type="button" data-i="0" class="on">Habits</button>
-    <button type="button" data-i="1">Running</button>
-    <button type="button" data-i="2">Weights</button>
-    <button type="button" data-i="3">S&amp;C</button>
-  </nav>
 </header>
 <div class="pager" id="pager">
   <section class="panel"><div class="inner">
@@ -144,6 +139,12 @@ select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;b
   <section class="panel"><div class="inner"></div></section>
   <section class="panel"><div class="inner"></div></section>
 </div>
+<nav class="tabs" id="tabs">
+  <button type="button" data-i="0" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Habits</span></button>
+  <button type="button" data-i="1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg><span>Running</span></button>
+  <button type="button" data-i="2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg><span>Weights</span></button>
+  <button type="button" data-i="3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span>S&amp;C</span></button>
+</nav>
 
 <script>
 (function(){
@@ -628,7 +629,10 @@ select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;b
     ["Fall seven times, stand up eight.", "Japanese proverb"],
     ["Well begun is half done.", "Attributed to Aristotle"],
     ["What you do every day matters more than what you do once in a while.", "Gretchen Rubin"],
-    ["Do what you can, with what you have, where you are.", "Attributed to Theodore Roosevelt"]
+    ["Do what you can, with what you have, where you are.", "Attributed to Theodore Roosevelt"],
+    ["The unexamined life is not worth living.", "Socrates, as written by Plato"],
+    ["It is a disgrace to grow old without ever seeing what your body is capable of.", "Socrates, paraphrased from Xenophon"],
+    ["Why do you fear the distance?", "Socrates, as recorded by Xenophon"]
   ];
   function showQuote(){
     var n = new Date(), day = Math.floor(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / 86400000);
