@@ -211,8 +211,9 @@ select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;b
     }
     return h + blocksOf(s).map(function(b){
       var rows = b.map(function(x){
+        var hasR = x.reps && x.reps.some(function(r){ return r!==null && r!==""; });
         var hasT = x.times && x.times.some(function(t){ return t!==null && t!==""; });
-        return esc(x.name)+': '+x.weights.map(fw).join(' / ') + (hasT ? '<br><small>Time (sec): '+x.times.map(fw).join(' / ')+'</small>' : '');
+        return esc(x.name)+': '+x.weights.map(fw).join(' / ') + (hasR ? '<br><small>Reps: '+x.reps.map(fw).join(' / ')+'</small>' : '') + (hasT ? '<br><small>Time (sec): '+x.times.map(fw).join(' / ')+'</small>' : '');
       }).join('<br>');
       return '<div class="bl">'+(b.length>1 ? '<small>Superset</small><br>' : '')+rows+'</div>';
     }).join('');
@@ -294,11 +295,13 @@ select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;b
   function partHtml(label, withTime){
     var h = '<div class="part"><label>'+label+'</label><select class="exn"></select>'+
       '<div class="newex" hidden><input type="text" class="newname" placeholder="New exercise name"><button type="button" class="addex">Add</button></div>'+
-      '<label>Weight for each set (kg)</label><div class="sets">';
+      '<label>Weight (kg)</label><div class="sets">';
     for(var i=1;i<=4;i++) h += '<input type="number" step="any" min="0" inputmode="decimal" class="w" placeholder="Set '+i+'">';
+    h += '</div><label>Reps</label><div class="sets">';
+    for(var k=1;k<=4;k++) h += '<input type="number" step="1" min="0" inputmode="numeric" class="r" placeholder="Set '+k+'">';
     h += '</div>';
     if(withTime){
-      h += '<label>Time for each set (sec)</label><div class="sets">';
+      h += '<label>Time (sec)</label><div class="sets">';
       for(var j=1;j<=4;j++) h += '<input type="number" step="any" min="0" inputmode="numeric" class="t" placeholder="Set '+j+'">';
       h += '</div>';
     }
@@ -339,9 +342,10 @@ select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;b
           if(name==="__new") name = "";
           var ws = [].map.call(p.querySelectorAll(".w"), function(i){ return numOrNull(i.value); });
           var ts = [].map.call(p.querySelectorAll(".t"), function(i){ return numOrNull(i.value); });
-          var hasW = ws.concat(ts).some(function(w){ return w!==null; });
+          var rs = [].map.call(p.querySelectorAll(".r"), function(i){ return numOrNull(i.value); });
+          var hasW = ws.concat(ts, rs).some(function(w){ return w!==null; });
           if(!name && hasW){ missing = true; return; }
-          if(name){ var part = { name: name, weights: ws }; if(ts.length) part.times = ts; parts.push(part); }
+          if(name){ var part = { name: name, weights: ws }; if(ts.length) part.times = ts; if(rs.length) part.reps = rs; parts.push(part); }
         });
         if(parts.length) out.push(parts);
       });
@@ -350,7 +354,7 @@ select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;b
     function snap(){
       var bl = [].map.call(blocksEl.querySelectorAll(".blk"), function(b){
         return { ss: b.getAttribute("data-ss")==="1", parts: [].map.call(b.querySelectorAll(".part"), function(p){
-          return { name: p.querySelector(".exn").value, weights: [].map.call(p.querySelectorAll(".w"), function(i){ return i.value; }), times: [].map.call(p.querySelectorAll(".t"), function(i){ return i.value; }) };
+          return { name: p.querySelector(".exn").value, weights: [].map.call(p.querySelectorAll(".w"), function(i){ return i.value; }), times: [].map.call(p.querySelectorAll(".t"), function(i){ return i.value; }), reps: [].map.call(p.querySelectorAll(".r"), function(i){ return i.value; }) };
         }) };
       });
       return { date: dateEl.value, note: noteEl.value, blocks: bl };
@@ -371,6 +375,7 @@ select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;b
           p.querySelector(".exn").value = nm;
           [].forEach.call(p.querySelectorAll(".w"), function(inp, wi){ inp.value = (pd.weights||[])[wi] || ""; });
           [].forEach.call(p.querySelectorAll(".t"), function(inp, ti){ inp.value = (pd.times||[])[ti] || ""; });
+          [].forEach.call(p.querySelectorAll(".r"), function(inp, ri){ inp.value = (pd.reps||[])[ri] || ""; });
         });
       });
       if(d.date) dateEl.value = d.date;
@@ -410,7 +415,7 @@ select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;b
     q(".save").addEventListener("click", function(){
       var date = dateEl.value, blocks = read();
       if(!date){ msg.textContent = "Pick a date."; return; }
-      if(missing){ msg.textContent = "Choose an exercise for each set of weights."; return; }
+      if(missing){ msg.textContent = "Choose an exercise for each block you filled in."; return; }
       if(!blocks.length){ msg.textContent = "Add at least one exercise."; return; }
       var wasEdit = editId!==null, rec = { id: wasEdit ? editId : Date.now(), date: date, type: type, blocks: blocks, note: noteEl.value.trim() };
       if(wasEdit){ sessions = sessions.map(function(s){ return s.id===editId ? rec : s; }); } else sessions.push(rec);
@@ -485,7 +490,7 @@ select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;b
     }
     function startEdit(s){
       if(editId===null){
-        var has = !!noteEl.value.trim() || [].some.call(blocksEl.querySelectorAll(".exn, .w, .t"), function(el){ return el.value && el.value!=="__new"; });
+        var has = !!noteEl.value.trim() || [].some.call(blocksEl.querySelectorAll(".exn, .w, .r, .t"), function(el){ return el.value && el.value!=="__new"; });
         if(has){ try{ localStorage.setItem(dkey, JSON.stringify(snap())); }catch(e){} }
         else { try{ localStorage.removeItem(dkey); }catch(e){} }
       }
@@ -499,6 +504,7 @@ select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;b
           var nm = addEx(type, x.name); refreshSel();
           p.querySelector(".exn").value = nm;
           [].forEach.call(p.querySelectorAll(".w"), function(inp, wi){ var w = (x.weights||[])[wi]; inp.value = (w===null || w===undefined || w==="-") ? "" : w; });
+          [].forEach.call(p.querySelectorAll(".r"), function(inp, ri){ var r = (x.reps||[])[ri]; inp.value = (r===null || r===undefined) ? "" : r; });
           [].forEach.call(p.querySelectorAll(".t"), function(inp, ti){ var t = (x.times||[])[ti]; inp.value = (t===null || t===undefined) ? "" : t; });
         });
       });
@@ -593,19 +599,19 @@ select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;b
     return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
   }
   function buildCsv(){
-    var rows = [["date","type","exercise","block","superset","set","weight_kg","set_time_sec","distance_km","pace_sec_per_km","time_sec","avg_hr","note"]];
+    var rows = [["date","type","exercise","block","superset","set","weight_kg","reps","set_time_sec","distance_km","pace_sec_per_km","time_sec","avg_hr","note"]];
     sessions.slice().sort(function(a, b){ return a.date<b.date ? -1 : a.date>b.date ? 1 : a.id-b.id; }).forEach(function(s){
       var k = kindOf(s);
       if(k==="Running"){
         var dist = parseFloat(s.distance), hr = parseFloat(s.hr);
-        rows.push([s.date, k, "", "", "", "", "", "", isNaN(dist) ? "" : dist, s.paceSec!=null ? s.paceSec : toSec(s.pace), s.timeSec!=null ? s.timeSec : toSec(s.time), isNaN(hr) ? "" : hr, s.note || ""]);
+        rows.push([s.date, k, "", "", "", "", "", "", "", isNaN(dist) ? "" : dist, s.paceSec!=null ? s.paceSec : toSec(s.pace), s.timeSec!=null ? s.timeSec : toSec(s.time), isNaN(hr) ? "" : hr, s.note || ""]);
       } else {
         blocksOf(s).forEach(function(b, bi){
           b.forEach(function(x){
             x.weights.forEach(function(w, wi){
-              var n = parseFloat(w), t = x.times ? parseFloat(x.times[wi]) : NaN;
-              if(isNaN(n) && isNaN(t)) return;
-              rows.push([s.date, k, x.name, bi+1, b.length>1 ? "yes" : "no", wi+1, isNaN(n) ? "" : n, isNaN(t) ? "" : t, "", "", "", "", s.note || ""]);
+              var n = parseFloat(w), t = x.times ? parseFloat(x.times[wi]) : NaN, rp = x.reps ? parseFloat(x.reps[wi]) : NaN;
+              if(isNaN(n) && isNaN(t) && isNaN(rp)) return;
+              rows.push([s.date, k, x.name, bi+1, b.length>1 ? "yes" : "no", wi+1, isNaN(n) ? "" : n, isNaN(rp) ? "" : rp, isNaN(t) ? "" : t, "", "", "", "", s.note || ""]);
             });
           });
         });
